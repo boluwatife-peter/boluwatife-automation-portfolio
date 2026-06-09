@@ -1,0 +1,287 @@
+{
+  "name": "My workflow 12",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        64,
+        -112
+      ],
+      "id": "318d5c94-9c83-4248-8a66-7ffd9417dbcd",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "mimeType='application/pdf'",
+        "returnAll": true,
+        "filter": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        272,
+        -112
+      ],
+      "id": "a405fe3a-ce3a-450f-80c9-271c0f613bab",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "DySifDdcHysNnNay",
+          "name": "Rit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        480,
+        -112
+      ],
+      "id": "e378ca06-a6b1-4411-803d-619b78f5faf6",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "DySifDdcHysNnNay",
+          "name": "Rit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        -112
+      ],
+      "id": "c0578ccc-5c2f-4ce5-ade4-378ac87e7656",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const text = ($json.text || \"\").replace(/\\s+/g, \" \").trim();\n\n// EMAIL\nlet email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i)?.[0] || \"\";\n\n// PHONE\nlet phone = text.match(/(\\+?\\d[\\d\\s\\-()]{7,}\\d)/)?.[0] || \"\";\nphone = phone.replace(/[^\\d+]/g, \"\");\n\n// NAME\nlet name = \"\";\nconst rawLines = ($json.text || \"\").split(\"\\n\");\n\nfor (const line of rawLines) {\n  const cleaned = line\n    .replace(email, \"\")\n    .replace(phone, \"\")\n    .replace(/[^a-zA-Z\\s]/g, \"\")\n    .trim();\n\n  if (cleaned.split(\" \").length >= 2 && cleaned.length < 40) {\n    name = cleaned;\n    break;\n  }\n}\n\n// COMPANY (optional)\nlet company = \"\";\n\n// RETURN DATA\nreturn {\n  json: {\n    name: name,\n    gmail: email,\n    phone: phone,\n    company: company\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        -112
+      ],
+      "id": "a888f8d3-0bf2-4a0e-8300-cd333085f717",
+      "name": "Code in JavaScript",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "ritas project",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "EMAIL",
+              "condition": "eq",
+              "keyValue": "={{$json.gmail}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1072,
+        -112
+      ],
+      "id": "b5b8f124-a974-478d-9b54-a1573adee646",
+      "name": "Get many rows",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wjb0eyuXwzpQTvdD",
+          "name": "N8N new"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9112f6f4-9a62-40e1-a9af-6c5d29b9dc12",
+              "leftValue": "={{$input.all().length}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "={{ false }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1248,
+        -112
+      ],
+      "id": "3c672889-e258-4aaf-8031-b770d0953a24",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "ritas project",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "EMAIL",
+              "condition": "eq",
+              "keyValue": "={{$json.gmail}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        -112
+      ],
+      "id": "88d54de7-e3ff-41cc-8725-42b7e6d3984b",
+      "name": "Get many rows1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wjb0eyuXwzpQTvdD",
+          "name": "N8N new"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get many rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get many rows1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "75457daa-6d81-4b0d-a0ec-054470927dcc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0bf32be05a332ee8b3937ae1d6127edd6c8af009cd900766be232c2cf19f9fe0"
+  },
+  "id": "DOILaRumyZbQWVls",
+  "tags": []
+}
+Added resume automation workflow
