@@ -1,0 +1,690 @@
+{
+  "name": "My workflow 10",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2639e962-65de-4076-aa31-6b6b5531f99f",
+              "name": "Channel Name",
+              "value": "Hidden Chronicles",
+              "type": "string"
+            },
+            {
+              "id": "57874652-65d0-4923-8400-7a51b38266d8",
+              "name": "niche",
+              "value": "Facts, History, Mysteries",
+              "type": "string"
+            },
+            {
+              "id": "d89e98d3-7dd9-457f-9a87-3a590b83fdb6",
+              "name": "style",
+              "value": "Cinematic documentary",
+              "type": "string"
+            },
+            {
+              "id": "40ea3318-7b07-49bf-977d-d3bdc8ceaf63",
+              "name": "videoLength ",
+              "value": "8-10 minutes",
+              "type": "string"
+            },
+            {
+              "id": "9ba77a89-54ba-4e91-b344-36da0906b160",
+              "name": "audience",
+              "value": "general audience",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -208,
+        0
+      ],
+      "id": "57b8b33e-0db5-4aad-9158-e0f77f7fbf33",
+      "name": "CHANNEL SETTINGS"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "57a6bdd5-8f4d-4626-a6ab-4f5215ed0126",
+              "name": "topic",
+              "value": "The Lost Roanoke Colony",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        192
+      ],
+      "id": "4a3b94fd-1dc7-41bc-bd9b-3c0011dc9df5",
+      "name": "VIDEO TOPIC"
+    },
+    {
+      "parameters": {
+        "operation": "html",
+        "options": {
+          "fileName": "==C:\\YouTube\\Scripts\\{{$json.title}}.html",
+          "headerRow": "={{$json.script}}"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1552,
+        0
+      ],
+      "id": "ba0a0862-4f83-418b-a3d5-e3248513bf8b",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=C:\\YouTube\\Scripts\\script.html",
+        "options": {
+          "append": "=C:\\YouTube\\Scripts\\{{ $json.filename }}"
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        0
+      ],
+      "id": "2b2b3ffa-4b65-465e-87de-73957581851b",
+      "name": "Save Script"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "HTTP-Referer",
+              "value": "http://localhost"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "=json",
+        "body": "{   \"model\": \"openai/gpt-4o-mini\",   \"messages\": [     {       \"role\": \"system\",       \"content\": \"You generate viral YouTube documentary ideas for a faceless channel called Hidden Chronicles.\"     },     {       \"role\": \"user\",       \"content\": \"Generate 1 viral YouTube documentary idea.\\n\\nReturn ONLY valid JSON (no markdown, no text):\\n{\\n  \\\"topic\\\": \\\"string\\\",\\n  \\\"category\\\": \\\"History or Mystery\\\",\\n  \\\"niche\\\": \\\"string\\\",\\n  \\\"format\\\": \\\"Documentary\\\",\\n  \\\"thumbnailPrompt\\\": \\\"string\\\",\\n  \\\"shortIdeas\\\": [\\\"idea1\\\",\\\"idea2\\\",\\\"idea3\\\",\\\"idea4\\\",\\\"idea5\\\"]\\n}\\n\\nRules:\\n- Return ONLY JSON\\n- No explanation\\n- No extra text\"     }   ] }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "aad40aed-c935-472e-b87a-26107e208108",
+      "name": "Topic Generator"
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = $json.choices?.[0]?.message?.content;\n\nif (!content) {\n  throw new Error(\"No content returned from OpenRouter. Check model output.\");\n}\n\n// remove markdown fences if they exist\nlet cleaned = content\n  .replace(/```json/g, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\nlet data;\n\ntry {\n  data = JSON.parse(cleaned);\n} catch (e) {\n  throw new Error(\"Invalid JSON from model: \" + cleaned);\n}\n\n// SINGLE TOPIC MODE SAFE OUTPUT\nreturn [\n  {\n    json: {\n      topic: data.topic || \"\",\n      category: data.category || \"\",\n      niche: data.niche || \"\",\n      format: data.format || \"\",\n      thumbnailPrompt: data.thumbnailPrompt || \"\",\n      shortIdeas: data.shortIdeas || []\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        0
+      ],
+      "id": "c0b3ae8f-491e-4c0c-9446-b4c17b0fab18",
+      "name": "Parse Topic"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "HTTP-Referer",
+              "value": "http://localhost"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openai/gpt-4o-mini\",\n  \"max_tokens\": 2500,\n  \"temperature\": 0.8,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a professional YouTube documentary writer for a faceless channel called Hidden Chronicles.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Write a cinematic 8–10 minute YouTube documentary.\\n\\nUse ONLY this topic data:\\nTopic: {{$json.topic}}\\nCategory: {{$json.category}}\\nNiche: {{$json.niche}}\\nFormat: {{$json.format}}\\n\\nThumbnail idea: {{$json.thumbnailPrompt}}\\n\\nRequirements:\\n- Strong 5–10 second hook\\n- Cinematic storytelling\\n- Mystery + curiosity pacing\\n\\nReturn ONLY valid JSON in this format:\\n{\\n  \\\"title\\\": \\\"string\\\",\\n  \\\"altTitles\\\": [\\\"string\\\",\\\"string\\\",\\\"string\\\"],\\n  \\\"description\\\": \\\"string\\\",\\n  \\\"script\\\": \\\"string\\\",\\n  \\\"tags\\\": [\\\"string\\\",\\\"string\\\",\\\"string\\\"],\\n  \\\"thumbnailPrompt\\\": \\\"string\\\",\\n  \\\"thumbnailText\\\": \\\"string\\\",\\n  \\\"shortIdeas\\\": [\\\"string\\\",\\\"string\\\",\\\"string\\\",\\\"string\\\"]\\n}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        608,
+        0
+      ],
+      "id": "d46b263d-f91f-4554-a98c-7cff15b65735",
+      "name": "OpenRouter AI scripts generator"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": "=Topic Generator\n→ Code (Parse Topic)\n→ Split In Batches (1)\n→ Script Generator\n→ Code (Parse Response)\n→ Code (Cleaner)\n→ File Output"
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "a8ee6026-b25a-4287-a283-d848d7ea8d60",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "name": "Replace Me",
+      "typeVersion": 1,
+      "position": [
+        688,
+        -272
+      ],
+      "id": "cb030484-60bc-4935-8733-a9dee72d4d46",
+      "placeholder": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -416,
+        0
+      ],
+      "id": "0964c7f0-9a15-4446-aca5-b197eb1f3b51",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "HTTP-Referer",
+              "value": "http://localhost"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\nJSON.stringify({\n  model: \"openai/gpt-4o-mini\",\n  messages: [\n    {\n      role: \"system\",\n      content: \"You are a film director who breaks scripts into cinematic scenes.\"\n    },\n    {\n      role: \"user\",\n      content: `Take this script and break it into 6–10 scenes:\n\n${$json.script}\n\nReturn ONLY valid JSON:\n{\n  \"scenes\": [\n    {\n      \"scene\": \"\",\n      \"visual\": \"\",\n      \"voiceover\": \"\"\n    }\n  ]\n}`\n    }\n  ]\n})\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2160,
+        0
+      ],
+      "id": "2f5e1822-55d3-4343-91d0-7f11271375af",
+      "name": "Scene Generator"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      ...$json,\n      safeScript: ($json.script || \"\")\n        .replace(/\\\\/g, \"\\\\\\\\\")\n        .replace(/\"/g, '\\\\\"')\n        .replace(/\\n/g, \"\\\\n\")\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        0
+      ],
+      "id": "5dfc198b-5364-4aa5-8e08-419ccf446ebd",
+      "name": "escape script"
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = $json.choices?.[0]?.message?.content;\n\nif (!content) {\n  throw new Error(\"No scene content found\");\n}\n\nlet data;\n\ntry {\n  data = JSON.parse(content);\n} catch (e) {\n  const match = content.match(/\\{[\\s\\S]*\\}/);\n\n  if (!match) {\n    throw new Error(\"Scenes are not valid JSON\");\n  }\n\n  data = JSON.parse(match[0]);\n}\n\nreturn [{ json: data }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2336,
+        0
+      ],
+      "id": "0e9fd9c3-0beb-4a94-b42c-689d34e35c9b",
+      "name": "parse screen"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "HTTP-Referer",
+              "value": "http://localhost"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openai/gpt-4o-mini\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an expert cinematic AI image prompt engineer.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Convert these scenes into highly detailed image prompts.\\n\\nRules:\\n- Realistic documentary style\\n- Cinematic lighting\\n- Atmospheric and dramatic\\n- No text or captions inside images\\n\\nScenes:\\n{{$json.scenes}}\\n\\nReturn ONLY valid JSON:\\n{\\n  \\\"images\\\": [\\n    {\\n      \\\"scene\\\": \\\"\\\",\\n      \\\"prompt\\\": \\\"\\\"\\n    }\\n  ]\\n}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2480,
+        0
+      ],
+      "id": "4121e017-d1ce-473e-84c3-591001903afc",
+      "name": "image prompt generator"
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = $json.choices?.[0]?.message?.content;\n\nif (!content) {\n  throw new Error(\"No image prompt content found\");\n}\n\nlet data;\n\ntry {\n  data = JSON.parse(content);\n} catch (e) {\n  const match = content.match(/\\{[\\s\\S]*\\}/);\n\n  if (!match) {\n    throw new Error(\"Invalid JSON from model\");\n  }\n\n  data = JSON.parse(match[0]);\n}\n\n// ALWAYS ensure images exists\nreturn [\n  {\n    json: {\n      images: data.images || []\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2656,
+        0
+      ],
+      "id": "ad0335f0-c37a-4a57-93ef-24773b499ef4",
+      "name": "Parse Image Prompts"
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = $json.script || \"\";\n\nreturn [\n  {\n    json: $json,\n    binary: {\n      data: {\n        data: Buffer.from(content, \"utf8\"),\n        mimeType: \"text/html\",\n        fileName: ($json.title || \"script\") + \".html\"\n      }\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        0
+      ],
+      "id": "13db2cdb-4ddc-477a-8f3c-abc1769348eb",
+      "name": "text binary"
+    },
+    {
+      "parameters": {
+        "jsCode": "const images = $json.images || [];\n\nreturn images.map((img, index) => {\n  return {\n    json: {\n      scene: img.scene,\n      prompt: img.prompt,\n      index: index + 1\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3072,
+        0
+      ],
+      "id": "98038031-b2f7-49a7-8b81-808c3eedf85b",
+      "name": "Split Images Array"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "HTTP-Referer",
+              "value": "http://localhost"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openai/gpt-4o-mini\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an expert cinematic image prompt engineer.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Convert these scenes into image prompts:\\n{{JSON.stringify($json.scenes)}}\\nReturn ONLY JSON.\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3296,
+        0
+      ],
+      "id": "aba2e0c4-ebbb-4ba1-96ae-692c498ca068",
+      "name": "Image Prompt cleaner"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      title: $json.title || \"video\",\n      images: $json.images || []\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2864,
+        0
+      ],
+      "id": "1959b762-9fe0-4146-90ad-ff895be84251",
+      "name": "set"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "cb2dace5-5455-421f-9a93-561f720fd07b",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = $input.first().json.choices?.[0]?.message?.content;\n\nif (!content) {\n  throw new Error(\"No script content found\");\n}\n\nlet data;\n\ntry {\n  data = JSON.parse(content);\n} catch (e) {\n  const match = content.match(/\\{[\\s\\S]*\\}/);\n\n  if (!match) {\n    throw new Error(\"Script is not valid JSON\");\n  }\n\n  data = JSON.parse(match[0]);\n}\n\nreturn [\n  {\n    json: data\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "2683f8d2-e60c-49bf-8c1c-73dcd8a9c339",
+      "name": "Parse Response"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "CHANNEL SETTINGS": {
+      "main": [
+        [
+          {
+            "node": "Topic Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VIDEO TOPIC": {
+      "main": [
+        []
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "text binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Topic Generator": {
+      "main": [
+        [
+          {
+            "node": "Parse Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Topic": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter AI scripts generator": {
+      "main": [
+        [
+          {
+            "node": "Parse Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "OpenRouter AI scripts generator",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Replace Me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace Me": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "CHANNEL SETTINGS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "escape script": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scene Generator": {
+      "main": [
+        [
+          {
+            "node": "parse screen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse screen": {
+      "main": [
+        [
+          {
+            "node": "image prompt generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "image prompt generator": {
+      "main": [
+        [
+          {
+            "node": "Parse Image Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Image Prompts": {
+      "main": [
+        [
+          {
+            "node": "set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Script": {
+      "main": [
+        [
+          {
+            "node": "Scene Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "text binary": {
+      "main": [
+        [
+          {
+            "node": "Save Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Images Array": {
+      "main": [
+        [
+          {
+            "node": "Image Prompt cleaner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Prompt cleaner": {
+      "main": [
+        []
+      ]
+    },
+    "set": {
+      "main": [
+        [
+          {
+            "node": "Split Images Array",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "escape script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Response": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "41f7b343-527b-4524-91a8-8cd021cf78da",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0bf32be05a332ee8b3937ae1d6127edd6c8af009cd900766be232c2cf19f9fe0"
+  },
+  "id": "t5rtCyCI6LjGN43j",
+  "tags": []
+}
