@@ -1,26 +1,19 @@
-# n8n Automations
+# Resume Automation System (n8n)
 
-Collection of automation projects built with n8n.
+## Overview
+This project automates resume processing using n8n workflows.
 
-## Projects
+## Features
+- Extract PDF resumes
+- Parse names, emails and phone numbers
+- Store applicant data in Supabase
+- Prevent duplicate records
 
-### Resume Automation
+## Technologies Used
+- n8n
+- JavaScript
+- Google Drive
+- Supabase
 
-* Extract PDF resumes
-* Save applicants to Supabase
-* Prevent duplicates
-* Send Gmail notifications
-
-### CRM Workflows
-
-* Update applicant status
-* Track recruitment pipeline
-
-### YouTube Automation
-
-* Store video ideas
-* Save scripts and thumbnail prompts
-
-### Future AI Agents
-
-* Upcoming AI projects
+## Status
+Learning project in progress.
